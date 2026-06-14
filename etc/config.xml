@@ -6,10 +6,12 @@
                 <enable>1</enable>
                 <rate_percentage>4.99</rate_percentage>
                 <rate_value>0.4</rate_value>
+                <price_multiplier>1</price_multiplier>
             </general>
             <shipping_rates>
                 <apply_rate_percentage>1</apply_rate_percentage>
                 <apply_rate_value>1</apply_rate_value>
+                <apply_price_multiplier>0</apply_price_multiplier>
                 <apply_general_rate_1>0</apply_general_rate_1>
                 <apply_general_rate_2>0</apply_general_rate_2>
             </shipping_rates>

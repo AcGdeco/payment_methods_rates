@@ -29,7 +29,15 @@
                         <field id="enable">1</field>
                     </depends>
                 </field>
-                <field id="general_rate_percentage_1" translate="label" type="text" sortOrder="1" showInDefault="1" showInWebsite="0" showInStore="0">
+                <field id="price_multiplier" translate="label" type="text" sortOrder="2" showInDefault="1" showInWebsite="0" showInStore="0" canRestore="1">
+                    <label>Multiplicador de Preço</label>
+                    <validate>validate-number</validate>
+                    <comment>Multiplicador aplicado ao preço base dos produtos antes das demais taxas. Use 1 para manter os preços atuais.</comment>
+                    <depends>
+                        <field id="enable">1</field>
+                    </depends>
+                </field>
+                <field id="general_rate_percentage_1" translate="label" type="text" sortOrder="3" showInDefault="1" showInWebsite="0" showInStore="0">
                     <label>General Percentage Rate 1</label>
                     <validate>validate-number</validate>
                     <comment>Applied to all product prices (direct calculation: price × rate / 100). Can also be applied to shipping — enable in "Taxas Aplicadas ao Frete" below.</comment>
@@ -91,7 +99,7 @@
                     <field id="decorates/general/enable">1</field>
                 </depends>
                 <label>Taxas Aplicadas ao Frete</label>
-                <comment>Escolha quais taxas serão aplicadas ao preço do frete em todos os carriers. Ordem de aplicação: General Rate 1 → General Rate 2 → Numerical Rate → Percentage Rate (última).</comment>
+                <comment>Escolha quais taxas serão aplicadas ao preço do frete em todos os carriers. Ordem de aplicação: Multiplicador de Preço (se habilitado) → General Rate 1 → General Rate 2 → Numerical Rate → Percentage Rate (última).</comment>
                 <field id="apply_rate_percentage" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
                     <label>Aplicar Percentage Rate ao Frete</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
@@ -101,6 +109,11 @@
                     <label>Aplicar Numerical Rate ao Frete</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                     <comment>Adiciona o valor numérico fixo da Numerical Rate ao preço do frete.</comment>
+                </field>
+                <field id="apply_price_multiplier" translate="label" type="select" sortOrder="25" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Aplicar Multiplicador de Preço ao Frete</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Aplica o multiplicador configurado em Multiplicador de Preço ao preço do frete antes de outras taxas de frete.</comment>
                 </field>
                 <field id="apply_general_rate_1" translate="label" type="select" sortOrder="30" showInDefault="1" showInWebsite="0" showInStore="0">
                     <label>Aplicar General Percentage Rate 1 ao Frete</label>

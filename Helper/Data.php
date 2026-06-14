@@ -58,6 +58,14 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
             $updateAll = true;
         }
 
+        if(
+            array_key_exists('value', $groups['general']['fields']['price_multiplier']) &&
+            $this->getPriceMultiplier() != (float) $groups['general']['fields']['price_multiplier']['value']
+        ){
+            $isDifferent = true;
+            $updateAll = true;
+        }
+
         return [$isDifferent, $percentageRateOld, $updateAll, $ratesToUpdate];
     }
 
@@ -189,6 +197,24 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
         );
     }
 
+    public function getPriceMultiplier(): float
+    {
+        $value = $this->scopeConfig->getValue(
+            'decorates/general/price_multiplier',
+            \Magento\Store\Model\ScopeInterface::SCOPE_STORE
+        );
+
+        return $value === null || $value === '' ? 1.0 : (float) $value;
+    }
+
+    public function getShippingApplyPriceMultiplier(): bool
+    {
+        return (bool) $this->scopeConfig->getValue(
+            'decorates/shipping_rates/apply_price_multiplier',
+            \Magento\Store\Model\ScopeInterface::SCOPE_STORE
+        );
+    }
+
     public function getShippingApplyRatePercentage(): bool
     {
         return (bool) $this->scopeConfig->getValue(
@@ -245,6 +271,14 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
         $ratePrice  = $price;
         $generalRates = $this->getGeneralPercentageRate();
 
+        if ($this->getShippingApplyPriceMultiplier()) {
+            $priceMultiplier = $this->getPriceMultiplier();
+            if ($priceMultiplier != 1.0) {
+                $basePrice *= $priceMultiplier;
+                $ratePrice *= $priceMultiplier;
+            }
+        }
+
         // 1. General Percentage Rate 1 (direct addition based on original price)
         if ($this->getShippingApplyGeneralRate1() && !empty($generalRates[0])) {
             $ratePrice += $basePrice * ((float) $generalRates[0]) / 100;
@@ -296,6 +330,12 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
             } else {
                 $totalPrice = $price;
                 $ratePrice = $totalPrice;
+            }
+
+            $priceMultiplier = $this->getPriceMultiplier();
+            if($priceMultiplier != 1.0) {
+                $totalPrice = $totalPrice * $priceMultiplier;
+                $ratePrice = $ratePrice * $priceMultiplier;
             }
 
             if($taxaProduto != null) {
