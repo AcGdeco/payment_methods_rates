@@ -30,37 +30,41 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
         $isDifferent = false;
         $ratesToUpdate = [];
         $updateAll = false;
+        $fields = $groups['general']['fields'] ?? [];
 
         for($i = 0; $i < count($productPercentageRate); $i++){
-            if($productPercentageRate[$i] != $groups['general']['fields']['product_rate_percentage_'.$i+1]['value']){
+            $fieldId = 'product_rate_percentage_' . ($i + 1);
+            if (!isset($fields[$fieldId]) || !array_key_exists('value', $fields[$fieldId])) {
+                continue;
+            }
+
+            if($productPercentageRate[$i] != $fields[$fieldId]['value']){
                 $isDifferent = true;
                 $ratesToUpdate[] = $i + 1;
             }
         }
 
         for($i = 0; $i < count($generalPercentageRate); $i++){
-            if($generalPercentageRate[$i] != $groups['general']['fields']['general_rate_percentage_'.$i+1]['value']){
+            $fieldId = 'general_rate_percentage_' . ($i + 1);
+            if (!isset($fields[$fieldId]) || !array_key_exists('value', $fields[$fieldId])) {
+                continue;
+            }
+
+            if($generalPercentageRate[$i] != $fields[$fieldId]['value']){
                 $isDifferent = true;
                 $updateAll = true;
             }
         }
         
         $percentageRateOld = false;
-        if(!array_key_exists('value', $groups['general']['fields']['rate_percentage'])) {
+        $ratePercentageField = $fields['rate_percentage'] ?? [];
+        if(!array_key_exists('value', $ratePercentageField)) {
             $percentageRateOld = $percentageRate;
         }
 
         if(
-            array_key_exists('value', $groups['general']['fields']['rate_percentage']) &&
-            $percentageRate != $groups['general']['fields']['rate_percentage']['value']
-        ){
-            $isDifferent = true;
-            $updateAll = true;
-        }
-
-        if(
-            array_key_exists('value', $groups['general']['fields']['price_multiplier']) &&
-            $this->getPriceMultiplier() != (float) $groups['general']['fields']['price_multiplier']['value']
+            array_key_exists('value', $ratePercentageField) &&
+            $percentageRate != $ratePercentageField['value']
         ){
             $isDifferent = true;
             $updateAll = true;
@@ -197,117 +201,6 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
         );
     }
 
-    public function getPriceMultiplier(): float
-    {
-        $value = $this->scopeConfig->getValue(
-            'decorates/general/price_multiplier',
-            \Magento\Store\Model\ScopeInterface::SCOPE_STORE
-        );
-
-        return $value === null || $value === '' ? 1.0 : (float) $value;
-    }
-
-    public function getShippingApplyPriceMultiplier(): bool
-    {
-        return (bool) $this->scopeConfig->getValue(
-            'decorates/shipping_rates/apply_price_multiplier',
-            \Magento\Store\Model\ScopeInterface::SCOPE_STORE
-        );
-    }
-
-    public function getShippingApplyRatePercentage(): bool
-    {
-        return (bool) $this->scopeConfig->getValue(
-            'decorates/shipping_rates/apply_rate_percentage',
-            \Magento\Store\Model\ScopeInterface::SCOPE_STORE
-        );
-    }
-
-    public function getShippingApplyRateValue(): bool
-    {
-        return (bool) $this->scopeConfig->getValue(
-            'decorates/shipping_rates/apply_rate_value',
-            \Magento\Store\Model\ScopeInterface::SCOPE_STORE
-        );
-    }
-
-    public function getShippingApplyGeneralRate1(): bool
-    {
-        return (bool) $this->scopeConfig->getValue(
-            'decorates/shipping_rates/apply_general_rate_1',
-            \Magento\Store\Model\ScopeInterface::SCOPE_STORE
-        );
-    }
-
-    public function getShippingApplyGeneralRate2(): bool
-    {
-        return (bool) $this->scopeConfig->getValue(
-            'decorates/shipping_rates/apply_general_rate_2',
-            \Magento\Store\Model\ScopeInterface::SCOPE_STORE
-        );
-    }
-
-    /**
-     * Calculate the final shipping price applying only the rates that are
-     * individually enabled in Stores > Configuration > Sales > Rates >
-     * Taxas Aplicadas ao Frete.
-     *
-     * Calculation order:
-     *  1. General Rate 1 (direct %)
-     *  2. General Rate 2 (direct %)
-     *  3. Numerical Rate (fixed addition)
-     *  4. Percentage Rate (inverse: price / (1 - rate/100))  ← applied last
-     *
-     * @param float $price Original shipping price in store currency.
-     * @return float
-     */
-    public function getShippingRatePrice(float $price): float
-    {
-        if ($price == 0) {
-            return $price;
-        }
-
-        $basePrice  = $price;
-        $ratePrice  = $price;
-        $generalRates = $this->getGeneralPercentageRate();
-
-        if ($this->getShippingApplyPriceMultiplier()) {
-            $priceMultiplier = $this->getPriceMultiplier();
-            if ($priceMultiplier != 1.0) {
-                $basePrice *= $priceMultiplier;
-                $ratePrice *= $priceMultiplier;
-            }
-        }
-
-        // 1. General Percentage Rate 1 (direct addition based on original price)
-        if ($this->getShippingApplyGeneralRate1() && !empty($generalRates[0])) {
-            $ratePrice += $basePrice * ((float) $generalRates[0]) / 100;
-        }
-
-        // 2. General Percentage Rate 2 (direct addition based on original price)
-        if ($this->getShippingApplyGeneralRate2() && !empty($generalRates[1])) {
-            $ratePrice += $basePrice * ((float) $generalRates[1]) / 100;
-        }
-
-        // 3. Numerical Rate (fixed value)
-        if ($this->getShippingApplyRateValue()) {
-            $numericalRate = (float) $this->getNumericalRate();
-            if ($numericalRate != 0) {
-                $ratePrice += $numericalRate;
-            }
-        }
-
-        // 4. Percentage Rate (inverse calculation — covers payment fees passed through)
-        if ($this->getShippingApplyRatePercentage()) {
-            $percentageRate = (float) $this->getPercentageRate();
-            if ($percentageRate != 0) {
-                $ratePrice = $ratePrice / (1 - ($percentageRate / 100));
-            }
-        }
-
-        return $ratePrice;
-    }
-
     public function getInstallmentsFees()
     {
         for($i = 0; $i <= 17; $i++){
@@ -330,12 +223,6 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
             } else {
                 $totalPrice = $price;
                 $ratePrice = $totalPrice;
-            }
-
-            $priceMultiplier = $this->getPriceMultiplier();
-            if($priceMultiplier != 1.0) {
-                $totalPrice = $totalPrice * $priceMultiplier;
-                $ratePrice = $ratePrice * $priceMultiplier;
             }
 
             if($taxaProduto != null) {
